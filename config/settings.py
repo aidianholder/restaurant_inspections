@@ -211,7 +211,7 @@ SCRAPE_WEB_OBSERVATIONS = env_bool("SCRAPE_WEB_OBSERVATIONS", True)
 # codebase does; anything that speaks the chat completions API will work.
 OPENAI_TOKEN = os.getenv("OPEN_AI_TOKEN", "")
 OPENAI_API_URL = os.getenv("OPENAI_API_URL", "https://api.openai.com/v1/chat/completions")
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-6-luna")
 # Per request. Batching keeps each one small, so this is a ceiling rather than
 # something a normal run approaches.
 OPENAI_TIMEOUT = float(os.getenv("OPENAI_TIMEOUT", "120"))

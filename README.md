@@ -98,9 +98,10 @@ The shape is fixed:
 ```
 
 then the four explanatory paragraphs about what priority, priority foundation
-and core mean, then every cited establishment in one alphabetical run — name,
-address, inspection type, one group per category it was cited under, and the
-inspector's own wording for each observation.
+and core mean, then every cited establishment, most violations first and
+alphabetical where the count is tied — name, address, inspection type, one group
+per category it was cited under, and the inspector's own wording for each
+observation. Only the violations listed count towards the order.
 
 Address and inspection type are separate paragraphs. They shared one with a
 `<br>` until this became Markdown, where a mid-paragraph line break is two
@@ -112,8 +113,8 @@ happened to produce a citation: it tells the reader what period was searched.
 
 Inspections are not grouped by date and carry no date of their own, so the
 heading is the only date on the page. An establishment inspected twice in the
-range appears twice, consecutively, in the order the inspections happened — the
-inspection type is what tells them apart.
+range appears twice, each entry placed by its own violation count, and in the
+order the inspections happened if those are tied.
 
 Everything is read straight from the database. The observations are quotes from
 a public record, so they are reproduced verbatim; nothing is paraphrased on the

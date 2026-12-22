@@ -95,19 +95,42 @@ class ExportTests(TestCase):
         )
         self.assertIn("Only categories in which an establishment was cited are listed.", md)
 
-    def test_establishments_are_alphabetical_across_the_whole_range(self):
+    def test_most_violations_come_first_then_alphabetical(self):
+        # Zebra's first inspection has two violations; the other two have one.
         self.assertEqual(
             establishment_names(self.markdown()),
-            ["APPLE GRILL", "ZEBRA CAFE", "ZEBRA CAFE"],
+            ["ZEBRA CAFE", "APPLE GRILL", "ZEBRA CAFE"],
         )
+
+    def test_tied_names_sort_without_regard_to_case(self):
+        mixed = make_facility("Bistro", street="5 Fir St")
+        cite(
+            Inspection.objects.create(
+                facility=mixed, date=dt.date(2026, 8, 9), inspection_type="Routine"
+            ),
+            PriorityLevel.CORE, "Shelf dirty.",
+        )
+        self.assertEqual(
+            establishment_names(self.markdown()),
+            ["ZEBRA CAFE", "APPLE GRILL", "Bistro", "ZEBRA CAFE"],
+        )
+
+    def test_only_listed_violations_count_towards_the_order(self):
+        # Three uncategorised violations are not shown, so they must not lift
+        # Apple above an establishment with more on the page.
+        for ordinal in range(1, 4):
+            cite(self.second, "", "Not sorted into a category.", ordinal)
+        self.assertEqual(establishment_names(self.markdown())[0], "ZEBRA CAFE")
 
     def test_no_dates_appear_in_the_body(self):
         md = self.markdown()
-        body = md[md.index("APPLE GRILL"):]
+        body = md[md.index("### "):]
         for fragment in ("August", "2026-08", "8/03", "8/05"):
             self.assertNotIn(fragment, body)
 
     def test_one_facility_inspected_twice_appears_twice_in_date_order(self):
+        # Level the counts, so that date is what decides.
+        cite(self.later, PriorityLevel.CORE, "Light shield missing.", 1)
         md = self.markdown()
         first = md.index("ZEBRA CAFE")
         self.assertLess(
@@ -124,9 +147,8 @@ class ExportTests(TestCase):
         self.assertNotIn("<br>", md)
 
     def test_categories_run_most_serious_first_and_omit_uncited(self):
-        md = self.markdown()
-        start = md.index("ZEBRA CAFE")
-        block = md[start : md.index("ZEBRA CAFE", start + 1)]
+        block = self.export().blocks[0]
+        self.assertIn("ZEBRA CAFE", block)
         self.assertLess(block.index("**Priority**"), block.index("**Core**"))
         self.assertNotIn("Priority Foundation", block)
         self.assertIn("- Milk held above 41 degrees.", block)

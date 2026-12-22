@@ -5,9 +5,10 @@ published — it is the canonical artefact, not an intermediate. HTML for the we
 is rendered from it on demand (`markdown_render`), and the plain text an
 InDesign operator places is the Markdown itself.
 
-One heading, the explanatory paragraphs, then every cited establishment in one
-alphabetical run. Inspections are not grouped by date and carry no date of their
-own — the range in the heading is the only date the reader gets.
+One heading, the explanatory paragraphs, then every cited establishment, most
+violations first and alphabetical where the count is tied. Inspections are not
+grouped by date and carry no date of their own — the range in the heading is the
+only date the reader gets.
 
 The document is also handed to the summariser, so it is built in pieces: a
 preamble that is ours and must never change, and one block per establishment.
@@ -177,10 +178,10 @@ def build_export(county, date_from, date_to):
         )
         .select_related("facility")
         .prefetch_related("violations__item")
-        # One alphabetical run across the whole range, case-folded: the state's
-        # names arrive in a mix of upper and title case, which a raw sort would
-        # interleave badly. Date only breaks ties, so an establishment inspected
-        # twice reads in the order it happened.
+        # The order within a tied violation count (see the sort below).
+        # Case-folded: the state's names arrive in a mix of upper and title case,
+        # which a raw sort would interleave badly. Date settles what is left, so
+        # an establishment inspected twice reads in the order it happened.
         .order_by(Lower("facility__name"), "date", "pk")
     )
 
@@ -189,7 +190,7 @@ def build_export(county, date_from, date_to):
         + [_paragraph(paragraph) for paragraph in BOILERPLATE]
     )
 
-    blocks = []
+    entries = []  # (violations listed, block)
     uncategorised = 0
     dates = set()
 
@@ -202,7 +203,14 @@ def build_export(county, date_from, date_to):
             continue
 
         dates.add(inspection.date)
-        blocks.append(_block_for(inspection, categories))
+        listed = sum(len(cited) for _, cited in categories)
+        entries.append((listed, _block_for(inspection, categories)))
+
+    # Most violations first, counting only the ones the reader can see listed.
+    # The sort is stable, so ties keep the query's alphabetical order. It has to
+    # happen here: the summariser gets these in batches and never sees them all.
+    entries.sort(key=lambda entry: -entry[0])
+    blocks = [block for _, block in entries]
 
     return Export(
         preamble,

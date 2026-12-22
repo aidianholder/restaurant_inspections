@@ -260,6 +260,27 @@ class ReconciliationTests(TestCase):
         self.assertEqual(summary.unexpected, [])
         self.assertTrue(summary.complete)
 
+    def test_recapitalised_names_still_match(self):
+        returned = block("Burger Shack") + "\n\n" + block("UAMS Cafe")
+        with patch("inspections.summarize.requests.post", return_value=completion(returned)):
+            summary = summarize(fake_export(names=["BURGER SHACK", "UAMS CAFE"]))
+
+        self.assertTrue(summary.complete)
+
+    def test_a_drop_is_still_caught_when_names_are_recapitalised(self):
+        with patch("inspections.summarize.requests.post", return_value=completion(block("Kept"))):
+            summary = summarize(fake_export(names=["KEPT", "DROPPED"]))
+
+        self.assertEqual(summary.missing, ["DROPPED"])
+        self.assertEqual(summary.unexpected, [])
+
+    def test_losing_one_of_two_same_named_establishments_is_caught(self):
+        with patch("inspections.summarize.requests.post", return_value=completion(block("Dairy Queen"))):
+            summary = summarize(fake_export(names=["DAIRY QUEEN", "Dairy Queen"]))
+
+        self.assertEqual(len(summary.missing), 1)
+        self.assertEqual(summary.unexpected, [])
+
     def test_reconciliation_runs_on_a_real_export(self):
         facility = make_facility("REAL DINER")
         inspection = Inspection.objects.create(

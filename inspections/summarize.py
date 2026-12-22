@@ -32,6 +32,7 @@ summarises with this rather than failing.
 
 import logging
 import re
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
@@ -126,6 +127,25 @@ def _api_error(response):
     if response.status_code == 429:
         return f"OpenAI is rate-limiting or the account is out of quota: {message}"
     return f"OpenAI returned an error: {message}"
+
+
+def _unmatched(names, others):
+    """The entries of `names` with no counterpart in `others`, ignoring case.
+
+    Case is ignored because the prompt may ask for "BURGER SHACK" to come back
+    as "Burger Shack". Counted rather than a membership test, since names repeat:
+    a chain's branches, or one place inspected twice, share a heading, and losing
+    one of them is still a loss.
+    """
+    available = Counter(name.casefold() for name in others)
+    unmatched = []
+    for name in names:
+        key = name.casefold()
+        if available[key]:
+            available[key] -= 1
+        else:
+            unmatched.append(name)
+    return unmatched
 
 
 def _chunks(blocks, size):
@@ -237,8 +257,8 @@ def summarize(export, token=None, model=None, timeout=None, session=None, prompt
 
     sent_names = establishment_names("\n\n".join(export.blocks))
     back_names = establishment_names(returned)
-    missing = [name for name in sent_names if name not in back_names]
-    unexpected = [name for name in back_names if name not in sent_names]
+    missing = _unmatched(sent_names, back_names)
+    unexpected = _unmatched(back_names, sent_names)
     if missing or unexpected:
         logger.warning(
             "Summary reconciliation: %s sent, %s returned, missing %s, unexpected %s",
