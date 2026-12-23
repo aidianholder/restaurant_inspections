@@ -26,7 +26,10 @@ INSPECTION_ID_RE = re.compile(r"Inspection ID\s*:\s*(\S+)")
 RISK_VIOLATION_COUNT_RE = re.compile(r"No\. Of Risk Factor/Intervention Violations\s*(\d+)")
 REPEAT_VIOLATION_COUNT_RE = re.compile(r"No\. Of Repeat Factor/Intervention Violations\s*(\d+)")
 
-PRIORITY_LEVELS = {"P", "PF", "C"}
+# What the report prints -> the level we store. Some inspectors' reports say "NC"
+# where others say "C"; the health department confirmed in December 2026 that NC
+# violations are to be treated as Core.
+PRIORITY_LEVELS = {"P": "P", "PF": "PF", "C": "C", "NC": "C"}
 
 
 def _text(cell):
@@ -51,6 +54,11 @@ def _date(value):
         except ValueError:
             continue
     return None
+
+
+def _priority_level(cell):
+    """The stored level for a Priority Level cell, or "" if it isn't one we know."""
+    return PRIORITY_LEVELS.get(_text(cell).upper(), "")
 
 
 def _is_observations_header(row):
@@ -93,12 +101,11 @@ def parse_report(path_or_file):
                             violations[-1]["comment"] += " " + _text(comment)
                         continue
 
-                    priority = _text(priority).upper()
                     violations.append(
                         {
                             "item_number": item,
                             "code": code,
-                            "priority_level": priority if priority in PRIORITY_LEVELS else "",
+                            "priority_level": _priority_level(priority),
                             "comment": _text(comment),
                             "correct_by": _date(correct_by),
                         }

@@ -458,7 +458,7 @@ The PDF also yields four things the search results never expose:
 | Field | Notes |
 |---|---|
 | `Violation.item_number` | The numbered item on the inspection form (3, 5, 39…) |
-| `Violation.priority_level` | `P` Priority, `PF` Priority Foundation, `C` Core |
+| `Violation.priority_level` | `P` Priority, `PF` Priority Foundation, `C` Core. Some reports print `NC`, which the health department says to treat as Core, so it is stored as `C`. |
 | `Violation.correct_by` | Deadline the inspector set |
 | `Inspection.source_inspection_id` | **The state's own per-inspection ID.** The results grid has no such ID — identity there has to be inferred from facility + date + type — so this is the real natural key, available once a report is parsed. |
 
@@ -470,6 +470,7 @@ Backfill reports collected before this existed, or after a parser fix:
 ```bash
 .venv/bin/python manage.py parse_reports             # unparsed reports only
 .venv/bin/python manage.py parse_reports --force     # re-parse everything
+.venv/bin/python manage.py parse_reports --uncategorised   # only those with an unsorted violation
 .venv/bin/python manage.py parse_reports --county Pulaski
 ```
 

@@ -170,6 +170,19 @@ class ReportPdfTests(SimpleTestCase):
         levels = [v["priority_level"] for v in self.report["violations"]]
         self.assertEqual(levels, ["PF", "PF", "C"])
 
+    def test_nc_is_read_as_core(self):
+        from inspections.scraper.report_pdf import _priority_level
+
+        self.assertEqual(_priority_level("NC"), "C")
+        self.assertEqual(
+            [_priority_level(cell) for cell in ("P", "PF", "C", " pf\n")], ["P", "PF", "C", "PF"]
+        )
+
+    def test_an_unknown_or_blank_level_stays_uncategorised(self):
+        from inspections.scraper.report_pdf import _priority_level
+
+        self.assertEqual([_priority_level(cell) for cell in ("", None, "X")], ["", "", ""])
+
     def test_captures_correct_by_dates(self):
         import datetime as dt
 
